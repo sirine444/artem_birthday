@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birthday Video</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #141110;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .viewer {
+      position: relative;
+      width: min(760px, 94vw);
+      height: min(84vh, 680px);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0d0b0a;
+      cursor: pointer;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #0d0b0a;
+      opacity: 0;
+      transform: scale(1);
+      transition: opacity 0.8s ease, transform 4.5s ease-out;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewer" id="viewer" onclick="toggleCartoon()">
+    <img class="slide active" src="scene1.jpg" alt="" />
+    <img class="slide" src="scene2.jpg" alt="" />
+    <img class="slide" src="scene3.jpg" alt="" />
+    <img class="slide" src="scene4.jpg" alt="" />
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+
+    let current = 0;
+    let timer = null;
+    let playing = false;
+    let audioCtx = null;
+    let musicTimer = null;
+
+    const notes = [
+      [392.00, 0.35], [392.00, 0.35], [440.00, 0.7], [392.00, 0.7], [523.25, 0.7], [493.88, 1.2],
+      [392.00, 0.35], [392.00, 0.35], [440.00, 0.7], [392.00, 0.7], [587.33, 0.7], [523.25, 1.2],
+      [392.00, 0.35], [392.00, 0.35], [783.99, 0.7], [659.25, 0.7], [523.25, 0.7], [493.88, 0.7], [440.00, 1.1],
+      [698.46, 0.35], [698.46, 0.35], [659.25, 0.7], [523.25, 0.7], [587.33, 0.7], [523.25, 1.5]
+    ];
+
+    function showSlide(index) {
+      slides.forEach((img, i) => {
+        img.classList.remove("active");
+        img.style.transform = "scale(1)";
+        if (i === index) {
+          void img.offsetWidth;
+          img.classList.add("active");
+        }
+      });
+    }
+
+    function stopMusic() {
+      clearTimeout(musicTimer);
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+    }
+
+    function startMusic() {
+      stopMusic();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      let i = 0;
+      const step = () => {
+        if (!playing || !audioCtx) return;
+        const [freq, dur] = notes[i % notes.length];
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        const now = audioCtx.currentTime;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+        i++;
+        musicTimer = setTimeout(step, dur * 1000);
+      };
+      step();
+    }
+
+    function startCartoon() {
+      stopCartoon();
+      playing = true;
+      showSlide(current);
+      startMusic();
+      timer = setInterval(() => {
+        current = (current + 1) % slides.length;
+        showSlide(current);
+      }, 4500);
+    }
+
+    function stopCartoon() {
+      playing = false;
+      clearInterval(timer);
+      stopMusic();
+    }
+
+    function toggleCartoon() {
+      if (playing) stopCartoon();
+      else startCartoon();
+    }
+
+    showSlide(0);
+  </script>
+</body>
+</html>
